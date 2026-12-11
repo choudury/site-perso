@@ -1,60 +1,87 @@
 # Page Labo : expérimentations, essais, projets perso. Pas de page dédiée, juste un aperçu.
 # image : visuel, chemin depuis src/assets/ (ex. « labo/affiche-01.jpg »).
 # video : vidéo courte en boucle, chemin depuis public/ (ex. « /labo/animation-01.mp4 »).
+# frame : true pour poser le visuel sur le fond gris de la carte, avec une marge autour
+#         (visuels sans fond prévu pour l'occasion). Sans frame, le visuel remplit la carte.
+# frameColor : couleur de ce fond, quand elle doit se confondre avec celle du visuel (ex. « '#eaeaea' »).
 # ratio : format de l'emplacement tant qu'il n'y a ni image ni vidéo (ex. « 3 / 4 »).
-# Les éléments ci-dessous sont des exemples à remplacer.
+# Les éléments « Expérimentation à venir » sont des exemples à remplacer.
+
+- id: kekra-bloc-de-glace
+  order: 1
+  title: Bloc de glace — Kekra
+  kind: Cover alternative
+  description: Recto et verso d’une cover alternative pour le son Bloc de glace de Kekra.
+  image: labo/kekra-bloc-de-glace.webp
+
+- id: albi-basket-81
+  order: 2
+  title: Albi Basket 81
+  kind: Identité visuelle
+  description: Maillots de match et blason d’une identité fictive pour le club de basket d’Albi, réalisée en master.
+  image: labo/albi-basket-81.webp
+  frame: true
+  frameColor: '#eaeaea' # même gris que le fond du visuel
+
+- id: hamza
+  order: 3
+  title: Hamza
+  kind: Cover alternative
+  description: Cover alternative réalisée pour Hamza.
+  image: labo/hamza.webp
+  frame: true
 
 - id: essai-1
-  order: 1
+  order: 4
   title: Expérimentation à venir
   kind: Affiche
   description: Une phrase pour expliquer le projet.
   ratio: 3 / 4
 
 - id: essai-2
-  order: 2
+  order: 5
   title: Expérimentation à venir
   kind: Animation
   description: Une phrase pour expliquer le projet.
   ratio: 1 / 1
 
 - id: essai-3
-  order: 3
+  order: 6
   title: Expérimentation à venir
   kind: Vibe coding
   description: Une phrase pour expliquer le projet.
   ratio: 4 / 3
 
 - id: essai-4
-  order: 4
+  order: 7
   title: Expérimentation à venir
   kind: Visuel
   description: Une phrase pour expliquer le projet.
   ratio: 4 / 5
 
 - id: essai-5
-  order: 5
+  order: 8
   title: Expérimentation à venir
   kind: Affiche
   description: Une phrase pour expliquer le projet.
   ratio: 2 / 3
 
 - id: essai-6
-  order: 6
+  order: 9
   title: Expérimentation à venir
   kind: Animation
   description: Une phrase pour expliquer le projet.
   ratio: 16 / 9
 
 - id: essai-7
-  order: 7
+  order: 10
   title: Expérimentation à venir
   kind: Vibe coding
   description: Une phrase pour expliquer le projet.
   ratio: 1 / 1
 
 - id: essai-8
-  order: 8
+  order: 11
   title: Expérimentation à venir
   kind: Visuel
   description: Une phrase pour expliquer le projet.

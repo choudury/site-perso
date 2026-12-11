@@ -40,8 +40,10 @@ const roundButton =
         <p class="text-lead font-light text-muted">{t.intro}</p>
       </div>
 
-      <!-- Mosaïque : colonnes de hauteurs libres, chaque visuel garde son format. -->
-      <ul class="mt-14 columns-1 gap-4 sm:columns-2 md:mt-20 md:gap-6 lg:columns-3">
+      <!-- Mosaïque : colonnes de hauteurs libres, chaque visuel garde son format.
+           Le script range ensuite les cartes en lignes (voir layout() plus bas) ; ces colonnes CSS servent sans JS. -->
+      <div class="mt-14 md:mt-20" data-lab-grid>
+      <ul class="columns-1 gap-4 sm:columns-2 md:gap-6 lg:columns-3">
         {
           items.map(({ data }, index) => {
             const image = imageFor(data.image);
@@ -56,6 +58,8 @@ const roundButton =
                   data-title={data.title}
                   data-description={data.description}
                   data-ratio={data.ratio}
+                  data-frame={data.frame && image ? '' : undefined}
+                  data-natural-width={image?.width}
                 >
                   <div data-lab-media>
                     {data.video ? (
@@ -69,6 +73,20 @@ const roundButton =
                         preload="metadata"
                         aria-hidden="true"
                       />
+                    ) : image && data.frame ? (
+                      // Visuel posé sur le fond gris, avec une marge autour (padding en % de la largeur).
+                      <div
+                        class="lab-frame bg-placeholder"
+                        style={data.frameColor ? `background-color: ${data.frameColor}` : undefined}
+                      >
+                        <Image
+                          src={image}
+                          alt=""
+                          widths={[400, 700, 1000, 1400]}
+                          sizes="(min-width: 64rem) 27vw, (min-width: 40rem) 40vw, 80vw"
+                          class="w-full"
+                        />
+                      </div>
                     ) : image ? (
                       <Image
                         src={image}
@@ -96,6 +114,7 @@ const roundButton =
           })
         }
       </ul>
+      </div>
     </section>
 
     <Contact />
@@ -111,15 +130,19 @@ const roundButton =
     tabindex="-1"
     data-lab-viewer
   >
-    <div class="flex h-full flex-col gap-6 p-gutter" data-lab-viewer-body>
-      <div class="flex items-center justify-between">
+    <div class="relative flex h-full flex-col gap-6 p-gutter" data-lab-viewer-body>
+      <!-- À partir de md, compteur et bouton Fermer flottent dans les coins au lieu d'occuper une ligne :
+           le visuel gagne cette hauteur. Les marges latérales du visuel (md:px-14) leur laissent la place. -->
+      <div
+        class="flex items-center justify-between md:pointer-events-none md:absolute md:inset-x-gutter md:top-gutter md:z-10"
+      >
         <p class="text-small font-medium text-night-muted tabular-nums" data-lab-counter></p>
-        <button type="button" class={roundButton} aria-label={t.close} data-lab-close>
+        <button type="button" class:list={[roundButton, 'pointer-events-auto']} aria-label={t.close} data-lab-close>
           <Icon name="x" class="size-5" />
         </button>
       </div>
 
-      <div class="grid min-h-0 flex-1 place-items-center" data-lab-stage></div>
+      <div class="grid min-h-0 flex-1 place-items-center md:px-14" data-lab-stage></div>
 
       <div class="flex items-end justify-between gap-6">
         <div class="flex max-w-prose flex-col gap-1">
@@ -152,6 +175,10 @@ const roundButton =
       translate: 0 0;
     }
   }
+  /* Marge autour d'un visuel posé sur le fond gris (le % se calcule sur la largeur, donc identique sur les 4 côtés). */
+  .lab-frame {
+    padding: 10%;
+  }
   /* Au doigt, la fiche reste visible, réduite au type et au titre. */
   @media (hover: none) {
     .lab-description {
@@ -173,8 +200,43 @@ const roundButton =
 
   const viewer = document.querySelector<HTMLDialogElement>('[data-lab-viewer]')!;
   const stage = viewer.querySelector<HTMLElement>('[data-lab-stage]')!;
-  const items = [...document.querySelectorAll<HTMLButtonElement>('[data-lab-open]')];
+  // Dans l'ordre de labo.yaml (le rangement en colonnes ci-dessous change l'ordre dans la page).
+  const items = [...document.querySelectorAll<HTMLButtonElement>('[data-lab-open]')].sort(
+    (a, b) => Number(a.dataset.labOpen) - Number(b.dataset.labOpen),
+  );
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /*
+   * Rangement de la mosaïque : chaque carte, dans l'ordre de labo.yaml, va dans la colonne la moins haute.
+   * Les premières cartes occupent donc la première ligne (les colonnes CSS, elles, remplissent de haut en bas).
+   * Nombre de colonnes : 1, 2 à partir de 40rem, 3 à partir de 64rem (comme columns-1 sm:columns-2 lg:columns-3).
+   */
+  const grid = document.querySelector<HTMLElement>('[data-lab-grid]')!;
+  const cards = [...grid.querySelectorAll('li')];
+  const twoColumns = matchMedia('(min-width: 40rem)');
+  const threeColumns = matchMedia('(min-width: 64rem)');
+  let columnCount = 0;
+
+  function layout() {
+    const count = threeColumns.matches ? 3 : twoColumns.matches ? 2 : 1;
+    if (count === columnCount) return;
+    columnCount = count;
+    const row = document.createElement('div');
+    row.className = 'flex items-start gap-4 md:gap-6';
+    const columns = Array.from({ length: count }, () => {
+      const column = document.createElement('ul');
+      column.className = 'flex min-w-0 flex-1 flex-col';
+      return row.appendChild(column);
+    });
+    grid.replaceChildren(row);
+    for (const card of cards) {
+      const shortest = columns.reduce((low, column) => (column.offsetHeight < low.offsetHeight ? column : low));
+      shortest.appendChild(card);
+    }
+  }
+  layout();
+  twoColumns.addEventListener('change', layout);
+  threeColumns.addEventListener('change', layout);
   const text = (selector: string, value: string) => (viewer.querySelector(selector)!.textContent = value);
   let current = 0;
 
@@ -182,40 +244,66 @@ const roundButton =
     current = (index + items.length) % items.length;
     const item = items[current];
 
-    // On reprend le visuel de la mosaïque, en le faisant tenir dans l'écran.
+    // On reprend le visuel de la mosaïque (avec son cadre gris s'il en a un).
     const media = item.querySelector('[data-lab-media]')!.firstElementChild!.cloneNode(true) as HTMLElement;
     media.removeAttribute('aria-hidden');
-    media.style.maxHeight = '100%';
-    media.style.maxWidth = '100%';
     media.style.borderRadius = 'var(--radius-card)';
-    if (media instanceof HTMLImageElement) {
-      media.sizes = '90vw';
-      media.alt = item.dataset.title ?? '';
-      media.style.width = 'auto';
-      media.style.objectFit = 'contain';
-    } else if (media instanceof HTMLVideoElement) {
-      media.controls = true;
-      media.style.width = 'auto';
-    } else {
-      // Emplacement vide : il garde son format, au plus 60 % de la hauteur de l'écran.
-      const [w, h] = (item.dataset.ratio ?? '4 / 3').split('/').map(Number);
-      media.style.width = `min(100%, calc(60dvh * ${w} / ${h}))`;
+    media.style.overflow = 'hidden';
+    const img = media instanceof HTMLImageElement ? media : media.querySelector('img');
+    if (img) {
+      img.sizes = '90vw';
+      img.alt = item.dataset.title ?? '';
     }
+    if (media instanceof HTMLVideoElement) media.controls = true;
     stage.replaceChildren(media);
 
     text('[data-lab-counter]', `${current + 1} / ${items.length}`);
     text('[data-lab-kind]', item.dataset.kind ?? '');
     text('[data-lab-title]', item.dataset.title ?? '');
     text('[data-lab-description]', item.dataset.description ?? '');
+    // Après la légende : sa hauteur réduit l'espace laissé au visuel.
+    fit();
 
     if (!reduceMotion.matches) {
       gsap.fromTo(media, { autoAlpha: 0, scale: 0.97 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'expo.out' });
     }
   }
 
+  /*
+   * Taille du visuel dans la visionneuse : il garde son format et prend toute la hauteur laissée
+   * par la légende (jamais plus haut que l'écran). Une image n'est jamais agrandie au-delà de sa
+   * taille réelle, pour rester nette ; un emplacement vide prend au plus 60 % de la hauteur.
+   * Le cadre gris y est plus fin que dans la mosaïque (4 % de marge au lieu de 10 %) : l'image gagne de la place.
+   */
+  const VIEWER_FRAME = 0.04;
+  function fit() {
+    const item = items[current];
+    const media = stage.firstElementChild as HTMLElement | null;
+    if (!media) return;
+    const framed = item.hasAttribute('data-frame');
+    const thumb = item.querySelector(framed ? '[data-lab-media] img' : '[data-lab-media]')!.getBoundingClientRect();
+    let ratio = thumb.width / thumb.height;
+    if (framed) {
+      // Format du cadre : image + marge identique sur les 4 côtés (en % de la largeur).
+      ratio = 1 / ((1 - 2 * VIEWER_FRAME) / ratio + 2 * VIEWER_FRAME);
+      media.style.padding = `${VIEWER_FRAME * 100}%`;
+    }
+    const box = stage.getBoundingClientRect();
+    const style = getComputedStyle(stage);
+    const boxWidth = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    let width = Math.min(boxWidth, box.height * ratio);
+    const natural = Number(item.dataset.naturalWidth);
+    if (natural) width = Math.min(width, framed ? natural / (1 - 2 * VIEWER_FRAME) : natural);
+    if (!item.querySelector('[data-lab-media] img, [data-lab-media] video')) width = Math.min(width, box.height * 0.6 * ratio);
+    media.style.width = `${width}px`;
+    media.style.height = `${width / ratio}px`;
+  }
+  addEventListener('resize', () => viewer.open && fit());
+
   function open(index: number) {
-    show(index);
+    // La visionneuse s'ouvre d'abord : la taille du visuel se calcule sur l'espace qu'elle offre.
     viewer.showModal();
+    show(index);
     // Le focus va à la visionneuse elle-même (et non au bouton Fermer) : les flèches du clavier y fonctionnent.
     viewer.focus();
     if (!reduceMotion.matches) {

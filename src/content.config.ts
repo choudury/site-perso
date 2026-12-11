@@ -120,6 +120,10 @@ const labo = defineCollection({
     description: z.string(),
     /** Visuel, chemin depuis src/assets/ (ex. « labo/affiche-01.jpg »). */
     image: z.string().optional(),
+    /** Pose le visuel sur le fond gris de la carte, avec une marge autour (visuels sans fond prévu pour l'occasion). */
+    frame: z.boolean().default(false),
+    /** Couleur du fond gris, quand elle doit se confondre avec celle du visuel (ex. « #eaeaea »). */
+    frameColor: z.string().optional(),
     /** Vidéo courte en boucle, chemin depuis public/ (ex. « /labo/animation-01.mp4 »). */
     video: z.string().optional(),
     /** Format de l'emplacement tant qu'il n'y a ni image ni vidéo. */
