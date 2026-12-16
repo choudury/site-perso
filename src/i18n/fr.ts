@@ -98,7 +98,6 @@ export const fr = {
     photoLabel: 'Photo en grand format',
     experience: {
       title: 'Parcours professionnel',
-      current: 'Aujourd’hui',
       today: 'aujourd’hui',
     },
     education: {
